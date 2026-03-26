@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MFCB Dashboard Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div>
+      <h1>MFCB Core Management System</h1>
+      <p>Professional Web Operations & Personal Finance Panel</p>
+    </div>
+    <div class="topbar-actions">
+      <span class="role-badge">{{ current_user['role'].title() if current_user else 'User' }}</span>
+      <button onclick="window.print()" class="outline-btn">Print</button>
+      <a href="{{ url_for('logout') }}" class="outline-btn">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="stats-grid six">
+      <div class="stat-card"><small>People & Financial Matters</small><h3>₨ {{ '%.2f'|format(stats.people_total) }}</h3><p>Total entered across people matters</p></div>
+      <div class="stat-card"><small>Recovered / Settled</small><h3>₨ {{ '%.2f'|format(stats.people_paid) }}</h3><p>Total amount already cleared</p></div>
+      <div class="stat-card"><small>Legal / Compliance Outflow</small><h3>₨ {{ '%.2f'|format(stats.legal_paid) }}</h3><p>Payments to lawyers and officials</p></div>
+      <div class="stat-card"><small>Visa Consultancy Receipts</small><h3>₨ {{ '%.2f'|format(stats.visa_received) }}</h3><p>Total received from visa clients</p></div>
+      <div class="stat-card"><small>Personal Money Received</small><h3>₨ {{ '%.2f'|format(stats.personal_received) }}</h3><p>Money received personally or privately</p></div>
+      <div class="stat-card"><small>Household / Family Spending</small><h3>₨ {{ '%.2f'|format(stats.household_spent) }}</h3><p>Home, utility, vehicle and family expenses</p></div>
+    </section>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" data-target="dashboard-panel">Dashboard</button>
+      <button class="tab-btn" data-target="people-panel">People Matters Ledger</button>
+      <button class="tab-btn" data-target="legal-panel">Legal & Expenses</button>
+      <button class="tab-btn" data-target="risk-panel">Risk Records</button>
+      <button class="tab-btn" data-target="visa-panel">Visa Clients</button>
+      <button class="tab-btn" data-target="personal-panel">Personal Finance</button>
+      <button class="tab-btn" data-target="household-panel">Household & Family</button>
+      <button class="tab-btn" data-target="tags-panel">Custom Tags</button>
+      <button class="tab-btn" data-target="users-panel">Users</button>
+    </div>
+
+    <section id="dashboard-panel" class="panel active-panel">
+      <div class="two-col">
+        <div class="box">
+          <h2>Company Overview</h2>
+          <p>This professional version is designed for MFCB (SMC) Private Limited to manage people matters, legal follow-up, visa consultancy, personal finance, household expenses, family support, salary payments, and vehicle-related operational records in one system.</p>
+        </div>
+        <div class="box">
+          <h2>About & Rights</h2>
+          <p><strong>Company:</strong> MFCB (SMC) Private Limited</p>
+          <p><strong>System:</strong> MFCB Core Management System – Pro Edition</p>
+          <p><strong>Usage Rights:</strong> Reserved exclusively for company-authorized and personal internal use.</p>
+          <p><strong>Confidentiality:</strong> Records should remain private and accessible only to authorized users.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="people-panel" class="panel">
+      <div class="panel-head">
+        <div><h2>People Matters Ledger</h2><p>Enter every person involved in financial or pending business matters.</p></div>
+        <button class="primary-btn no-print" onclick="openPeopleForm()">Add Record</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Name</th><th>Phone</th><th>Total</th><th>Paid</th><th>Remaining</th><th>Case</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in people_matters %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['person_name'] }}</td><td>{{ row['phone'] }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['total_amount']) }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['paid_amount']) }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['remaining_amount']) }}</td><td>{% if row['has_case'] %}<span class="danger-badge">Highlighted</span>{% else %}<span class="muted-badge">Normal</span>{% endif %}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('people_matters', {{ row['id'] }}, openPeopleForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='people_matters', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="legal-panel" class="panel">
+      <div class="panel-head"><div><h2>Legal & Expenses</h2><p>Track payments made to lawyers, police, FIA, and other legal contacts.</p></div><button class="primary-btn no-print" onclick="openLegalForm()">Add Record</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Name</th><th>Role</th><th>Case / Purpose</th><th>Paid</th><th>Pending</th><th>Date</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in legal_expenses %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['person_name'] }}</td><td>{{ row['role_type'] }}</td><td>{{ row['case_purpose'] }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['amount_paid']) }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['amount_pending']) }}</td><td>{{ row['payment_date'] }}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('legal_expenses', {{ row['id'] }}, openLegalForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='legal_expenses', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="risk-panel" class="panel">
+      <div class="panel-head"><div><h2>Risk Records</h2><p>Maintain internal notes for sensitive or high-risk contacts.</p></div><button class="primary-btn no-print" onclick="openRiskForm()">Add Record</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Name</th><th>Phone</th><th>Risk Level</th><th>Background</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in risk_records %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['person_name'] }}</td><td>{{ row['phone'] }}</td><td>{{ row['risk_level'] }}</td><td>{{ row['background'] }}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('risk_records', {{ row['id'] }}, openRiskForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='risk_records', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="visa-panel" class="panel">
+      <div class="panel-head"><div><h2>Visa Clients</h2><p>Manage client fees, case stages, documents, and receipts.</p></div><button class="primary-btn no-print" onclick="openVisaForm()">Add Record</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Client</th><th>Country</th><th>Case Type</th><th>Stage</th><th>Received</th><th>Remaining</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in visa_clients %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['client_name'] }}</td><td>{{ row['destination_country'] }}</td><td>{{ row['case_type'] }}</td><td>{{ row['stage'] }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['received_amount']) }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['remaining_amount']) }}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('visa_clients', {{ row['id'] }}, openVisaForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='visa_clients', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="personal-panel" class="panel">
+      <div class="panel-head"><div><h2>Personal Finance</h2><p>Track money received or given personally, from family, friends, or any private source.</p></div><button class="primary-btn no-print" onclick="openPersonalFinanceForm()">Add Record</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Type</th><th>Name / Source</th><th>Relation</th><th>Category</th><th>Amount</th><th>Date</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in personal_finance_rows %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['entry_type'] }}</td><td>{{ row['relation_name'] }}</td><td>{{ row['relation_type'] }}</td><td>{{ row['category'] }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['amount']) }}</td><td>{{ row['date_of_entry'] }}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('personal_finance', {{ row['id'] }}, openPersonalFinanceForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='personal_finance', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="household-panel" class="panel">
+      <div class="panel-head"><div><h2>Household & Family</h2><p>Record home expenses, utility bills, parents, wife, children, staff salary, travel, vehicle maintenance, and petrol.</p></div><button class="primary-btn no-print" onclick="openHouseholdExpenseForm()">Add Record</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Unique ID</th><th>Expense Group</th><th>Item / Bill</th><th>Beneficiary</th><th>Amount</th><th>Method</th><th>Date</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in household_expenses_rows %}<tr><td>{{ row['unique_id'] }}</td><td>{{ row['expense_group'] }}</td><td>{{ row['item_name'] }}</td><td>{{ row['beneficiary'] }}</td><td>{{ row['currency'] }} {{ '%.2f'|format(row['amount']) }}</td><td>{{ row['payment_method'] }}</td><td>{{ row['expense_date'] }}</td><td class="action-cell no-print"><button class="small-btn" onclick="loadRecord('household_expenses', {{ row['id'] }}, openHouseholdExpenseForm)">Edit</button>{% if can_delete %}<form method="post" action="{{ url_for('delete_row', table='household_expenses', row_id=row['id']) }}" onsubmit="return confirm('Delete this record?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8">No records found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <section id="tags-panel" class="panel">
+      <div class="panel-head"><div><h2>Custom Tags</h2><p>Add extra tags for future record organization.</p></div></div>
+      <form method="post" action="{{ url_for('save_custom_tags') }}" class="inline-form no-print"><input type="text" name="tag_name" placeholder="Enter new tag" required><button type="submit">Add Tag</button></form>
+      <div class="tags-wrap">{% for tag in custom_tags %}<span class="tag-pill">{{ tag['tag_name'] }}</span>{% else %}<span class="muted-badge">No tags found.</span>{% endfor %}</div>
+    </section>
+
+    <section id="users-panel" class="panel">
+      <div class="panel-head"><div><h2>User Management</h2><p>Create additional users with their own login IDs and passwords.</p></div>{% if current_user and current_user['role'] == 'admin' %}<button class="primary-btn no-print" onclick="openUserForm()">Add User</button>{% endif %}</div>
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Delete Access</th><th>Status</th><th class="no-print">Actions</th></tr></thead><tbody>
+      {% for row in users %}<tr><td>{{ row['id'] }}</td><td>{{ row['full_name'] }}</td><td>{{ row['username'] }}</td><td>{{ row['role'] }}</td><td>{{ 'Yes' if row['can_delete'] else 'No' }}</td><td>{{ 'Active' if row['is_active'] else 'Inactive' }}</td><td class="action-cell no-print">{% if current_user and current_user['role'] == 'admin' %}<button class="small-btn" onclick="loadRecord('users', {{ row['id'] }}, openUserForm)">Edit</button>{% if can_delete and row['username'] != 'MFCB0329' %}<form method="post" action="{{ url_for('delete_row', table='users', row_id=row['id']) }}" onsubmit="return confirm('Delete this user?')"><button class="small-btn danger-btn" type="submit">Delete</button></form>{% endif %}{% else %}<span class="muted-badge">Restricted</span>{% endif %}</td></tr>{% else %}<tr><td colspan="7">No users found.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden no-print">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="modal-title">Add Record</h3><button class="small-btn" onclick="closeModal()">Close</button></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+</body>
+</html>
